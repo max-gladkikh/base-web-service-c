@@ -1,0 +1,26 @@
+# Сборка приложения
+ARG DOCKER_GCC_VERSION
+FROM gcc:$DOCKER_GCC_VERSION AS builder
+
+RUN apt update && \
+    apt install -y libfcgi-dev 
+
+ARG NGINX_ROOT_DIR
+WORKDIR $NGINX_ROOT_DIR/app
+COPY app .
+RUN gcc -O3 main.c -o server -lfcgi
+
+# Финальный образ
+FROM debian:trixie
+RUN apt-get update && apt-get install -y \
+    libfcgi0ldbl \
+    spawn-fcgi
+#    && rm -rf /var/lib/apt/lists/*
+WORKDIR $NGINX_ROOT_DIR/app/
+ARG NGINX_ROOT_DIR
+COPY --from=builder $NGINX_ROOT_DIR/app/server .
+ARG C_PORT
+EXPOSE $C_PORT
+ENV C_PORT=${C_PORT}
+#CMD $NGINX_ROOT_DIR/app/server
+CMD spawn-fcgi -p $C_PORT -n $NGINX_ROOT_DIR/app/server

@@ -1,0 +1,35 @@
+server {
+
+    # for http
+    listen     ${NGINX_PORT_80};                    # IPv4
+    listen     [::]:${NGINX_PORT_80};               # IPv6
+
+    server_name ${NGINX_HOST} www.${NGINX_HOST};
+    server_tokens off; ## Don't show the nginx version number, a security best practice
+
+    #
+    #charset    utf-8;
+    #
+    #client_max_body_size 75M;
+
+    root  ${NGINX_ROOT_DIR};
+
+    access_log  ${NGINX_LOG_DIR}/${NGINX_PORT_80}/${NGINX_HOST}.access.log;
+    error_log   ${NGINX_LOG_DIR}/${NGINX_PORT_80}/${NGINX_HOST}.error.log;
+
+    location / {
+        # Передаем запрос на FastCGI-сервер на C
+        fastcgi_pass   ${C_PROJECT_HOST}:${C_PORT};
+
+        # Подключаем стандартные параметры FastCGI
+        include        fastcgi_params;
+
+        # Передаем важные переменные окружения
+        fastcgi_param  SCRIPT_NAME     $fastcgi_script_name;
+    }
+
+    # для всех запросов с точками, задаём root директорию в папке static
+    location ~* ^.+\..+$ {
+        root ${NGINX_ROOT_DIR}/static;
+    }
+}
